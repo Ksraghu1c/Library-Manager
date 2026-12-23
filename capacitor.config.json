@@ -1,0 +1,10 @@
+{
+  "appId": "com.studylibrary.manager",
+  "appName": "Library Manager",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#F1F5F9"
+  }
+}

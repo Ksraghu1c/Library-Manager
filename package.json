@@ -1,0 +1,13 @@
+{
+  "name": "library-manager-apk",
+  "version": "1.0.0",
+  "description": "Library Manager Android APK built with Capacitor on GitHub Actions",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
