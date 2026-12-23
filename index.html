@@ -240,7 +240,7 @@
   .seg-tabs { display: flex; background: #E2E8F0; padding: 4px; border-radius: 14px; margin-bottom: 12px; gap: 4px; }
   .seg-tabs button {
     flex: 1; border: 0; background: transparent; color: var(--text-muted);
-    font-size: 12.5px; font-weight: 700; padding: 9px 6px; border-radius: 10px;
+    font-size: 11.5px; font-weight: 700; padding: 9px 4px; border-radius: 10px;
     cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px;
     transition: all 0.24s var(--ease);
   }
@@ -417,6 +417,26 @@
     font-size: 12px; color: #64748B; line-height: 1.5;
   }
 
+  
+  /* ============ VACANT SEATS REPORT ============ */
+  .vac-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+  .vac-title { font-size: 15.5px; font-weight: 800; color: var(--text); }
+  .vac-bar { height: 7px; background: #E2E8F0; border-radius: 999px; overflow: hidden; margin: 8px 0 12px; }
+  .vac-fill { height: 100%; background: linear-gradient(90deg, var(--brand) 0%, #0EA5E9 100%); border-radius: 999px; transition: width 0.6s var(--ease); }
+  .vac-legend { display: flex; gap: 14px; font-size: 11.5px; font-weight: 600; color: var(--text-subtle); margin-bottom: 10px; }
+  .vac-dot { display: inline-block; width: 10px; height: 10px; border-radius: 4px; margin-right: 4px; vertical-align: -1px; }
+  .vac-dot.free { background: var(--green-soft); border: 1.5px solid #22C55E; }
+  .vac-dot.taken { background: #F1F5F9; border: 1.5px solid #CBD5E1; }
+  .seat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 7px; }
+  .seat-tile {
+    padding: 8px 2px; border-radius: 10px; font-size: 12.5px; font-weight: 800;
+    text-align: center; cursor: pointer; border: 1.5px solid transparent;
+    transition: transform 0.16s var(--spring), filter 0.16s ease;
+  }
+  .seat-tile:active { transform: scale(0.9); }
+  .seat-tile.free { background: var(--green-soft); color: var(--green); border-color: #86EFAC; }
+  .seat-tile.taken { background: #F1F5F9; color: #94A3B8; border-color: #E2E8F0; }
+
   /* ============ TOAST & MODAL ============ */
   #toast {
     position: fixed; left: 50%; bottom: calc(82px + env(safe-area-inset-bottom));
@@ -493,7 +513,7 @@
         <div class="stat-title">Active students</div>
       </div>
 
-      <div class="stat-box stagger" style="animation-delay:0.1s" onclick="go('page-students')">
+      <div class="stat-box stagger" style="animation-delay:0.1s" onclick="openReport('vacant')">
         <div class="stat-top">
           <div class="stat-ico sky"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 12h6"/><path d="M12 9v6"/></svg></div>
         </div>
@@ -547,8 +567,9 @@
       <button id="rtab-enrolled" onclick="setFilter('enrolled')">Enrolled <span class="seg-count" id="cnt-enrolled">0</span></button>
       <button id="rtab-due_soon" onclick="setFilter('due_soon')">Due soon <span class="seg-count" id="cnt-due_soon">0</span></button>
       <button id="rtab-overdue" onclick="setFilter('overdue')">Fee due <span class="seg-count" id="cnt-overdue">0</span></button>
+      <button id="rtab-vacant" onclick="setFilter('vacant')">Vacant</button>
     </div>
-    <div class="search-wrap">
+    <div class="search-wrap" id="reportSearchWrap">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
       <input id="rSearch" placeholder="Search student, phone or seat..." oninput="onSearchInput('rSearch','clr-rSearch',renderReports)">
       <button class="search-clear" id="clr-rSearch" aria-label="Clear search" onclick="clearSearch('rSearch','clr-rSearch',renderReports)">×</button>
@@ -994,13 +1015,89 @@ function renderStudents() {
 let reportFilter = 'enrolled';
 function setFilter(f) {
   reportFilter = f;
-  ['enrolled', 'due_soon', 'overdue'].forEach(k => document.getElementById('rtab-' + k).classList.toggle('on', k === f));
+  ['enrolled', 'due_soon', 'overdue', 'vacant'].forEach(k => document.getElementById('rtab-' + k).classList.toggle('on', k === f));
   renderReports();
+}
+function quickBookSeat(seatNo, shiftName) {
+  editingId = null;
+  resetAddForm();
+  go('page-add');
+  document.getElementById('f-seat').value = String(seatNo);
+  selectShift(shiftName);
+  toast(`Seat ${seatNo} · ${shiftName} selected`, 'ok');
+}
+function showSeatOccupant(id) {
+  const s = S.students.find(x => x.id === id);
+  if (!s) return;
+  toast(`Seat ${s.seat_no}: ${s.name} (till ${fmt(s.due_date)})`);
+}
+function renderVacantReport() {
+  const totalSeats = Math.max(parseInt(S.settings.total_seats, 10) || 50, 1);
+  const shiftList = shifts();
+  if (!shiftList.length) {
+    document.getElementById('reportList').innerHTML = emptyHTML('No shifts configured. Add shifts in Settings.');
+    return;
+  }
+  const active = currentActiveBySeat();
+  const cards = shiftList.map((sh, idx) => {
+    const occMap = new Map();
+    active.filter(s => s.shift === sh.name).forEach(s => {
+      const n = parseInt(s.seat_no, 10);
+      if (n >= 1 && n <= totalSeats) occMap.set(n, s);
+    });
+    const occCount = occMap.size;
+    const vacCount = Math.max(totalSeats - occCount, 0);
+    const pct = Math.min(Math.round((occCount / totalSeats) * 100), 100);
+    const delay = Math.min(idx * 0.05, 0.3);
+
+    const tiles = [];
+    for (let seat = 1; seat <= totalSeats; seat++) {
+      const occupant = occMap.get(seat);
+      if (occupant) {
+        tiles.push(`<button type="button" class="seat-tile taken" onclick="showSeatOccupant(${occupant.id})" title="${esc(occupant.name)}">${seat}</button>`);
+      } else {
+        tiles.push(`<button type="button" class="seat-tile free" data-seat="${seat}" data-shift="${esc(sh.name)}">${seat}</button>`);
+      }
+    }
+
+    return `<div class="card stagger" style="animation-delay:${delay}s">
+      <div class="vac-head">
+        <div>
+          <div class="vac-title">${esc(sh.name)}</div>
+          <div class="small">${esc(sh.start || '—')} – ${esc(sh.end || '—')}${sh.fee ? ' · ' + fmtINR(sh.fee) : ''}</div>
+        </div>
+        <span class="tag ${vacCount === 0 ? 'red' : 'green'}">${vacCount === 0 ? 'Full' : vacCount + ' Vacant'}</span>
+      </div>
+      <div class="small" style="display:flex;justify-content:space-between">
+        <span><b>${occCount}</b> occupied</span>
+        <span>${pct}% filled</span>
+      </div>
+      <div class="vac-bar"><div class="vac-fill" style="width:${pct}%"></div></div>
+      <div class="vac-legend">
+        <span><span class="vac-dot free"></span>Vacant (tap to add)</span>
+        <span><span class="vac-dot taken"></span>Occupied</span>
+      </div>
+      <div class="seat-grid">${tiles.join('')}</div>
+    </div>`;
+  }).join('');
+
+  const el = document.getElementById('reportList');
+  el.innerHTML = cards;
+  el.querySelectorAll('.seat-tile.free').forEach(btn => {
+    btn.addEventListener('click', () => quickBookSeat(btn.dataset.seat, btn.dataset.shift));
+  });
 }
 function renderReports() {
   document.getElementById('cnt-enrolled').textContent = S.students.filter(s => daysTo(s.due_date) >= 0).length;
   document.getElementById('cnt-due_soon').textContent = S.students.filter(s => { const d = daysTo(s.due_date); return d >= 0 && d <= 7; }).length;
   document.getElementById('cnt-overdue').textContent = S.students.filter(s => daysTo(s.due_date) < 0).length;
+
+  const isVacant = reportFilter === 'vacant';
+  document.getElementById('reportSearchWrap').classList.toggle('hidden', isVacant);
+  if (isVacant) {
+    renderVacantReport();
+    return;
+  }
 
   const q = (document.getElementById('rSearch').value || '').trim().toLowerCase();
   const sorted = [...S.students].sort((a, b) => a.due_date.localeCompare(b.due_date));
