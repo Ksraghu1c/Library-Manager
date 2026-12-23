@@ -35,22 +35,22 @@ jobs:
               [ -f "$f" ] && cp "$f" www/
             done
           fi
-          if [ ! -f package.json ]; then
-            cat > package.json << 'EOF'
+          cat > package.json << 'EOF'
           {
             "name": "library-manager-apk",
             "version": "1.0.0",
             "private": true,
             "dependencies": {
               "@capacitor/android": "^6.1.2",
-              "@capacitor/core": "^6.1.2"
+              "@capacitor/core": "^6.1.2",
+              "@capacitor/filesystem": "^6.0.1",
+              "@capacitor/share": "^6.0.2"
             },
             "devDependencies": {
               "@capacitor/cli": "^6.1.2"
             }
           }
           EOF
-          fi
           if [ ! -f capacitor.config.json ]; then
             cat > capacitor.config.json << 'EOF'
           {
@@ -65,10 +65,15 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Add Android platform & sync web assets
+      - name: Add Android platform & sync plugins
         run: |
           if [ ! -d "android" ]; then
             npx cap add android
+          fi
+          # Add storage permissions for Android 9 and below (Android 10+ uses scoped storage automatically)
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if ! grep -q "WRITE_EXTERNAL_STORAGE" "$MANIFEST"; then
+            sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />|' "$MANIFEST"
           fi
           npx cap sync android
 
