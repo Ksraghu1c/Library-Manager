@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F766E">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Library Manager</title>
+<style>
+  :root {
+    --brand: #0F766E;
+    --brand-dark: #115E59;
+    --brand-deep: #0D4B47;
+    --brand-soft: #CCFBF1;
+    --brand-tint: #F0FDFA;
+    --accent: #0EA5E9;
+    --accent-dark: #0284C7;
+    --wa: #16A34A;
+    --wa-bright: #22C55E;
+    --danger: #DC2626;
+    --danger-soft: #FEE2E2;
+    --amber: #D97706;
+    --amber-soft: #FEF3C7;
+    --green: #15803D;
+    --green-soft: #DCFCE7;
+    --bg: #F1F5F9;
+    --surface: #FFFFFF;
+    --surface-2: #F8FAFC;
+    --text: #0F172A;
+    --text-muted: #475569;
+    --text-subtle: #64748B;
+    --border: #E2E8F0;
+    --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+    --shadow-brand: 0 8px 20px rgba(15, 118, 110, 0.28);
+    --radius: 16px;
+    --radius-sm: 12px;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ============ HEADER ============ */
+  header {
+    background: linear-gradient(135deg, var(--brand-deep) 0%, var(--brand) 60%, #0D9488 100%);
+    color: #fff;
+    padding: calc(14px + env(safe-area-inset-top)) 16px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 4px 16px rgba(13, 75, 71, 0.22);
+  }
+  .brand-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand-icon {
+    width: 36px; height: 36px; border-radius: 11px;
+    background: rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(8px);
+    display: grid; place-items: center;
+    flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+  }
+  header h1 {
+    font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -0.01em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .date-pill {
+    font-size: 11px; font-weight: 600;
+    color: rgba(255, 255, 255, 0.92);
+    background: rgba(255, 255, 255, 0.15);
+    padding: 5px 10px; border-radius: 999px;
+    white-space: nowrap; flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+  }
+
+  /* ============ MAIN & PAGE TRANSITIONS ============ */
+  main {
+    padding: 16px 14px calc(92px + env(safe-area-inset-bottom));
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  main section {
+    animation: pageIn 0.36s var(--ease) both;
+  }
+  @keyframes pageIn {
+    from { opacity: 0; transform: translateY(14px) scale(0.985); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes cardStagger {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulseSoft {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.22); opacity: 0.72; }
+  }
+  .hidden { display: none !important; }
+
+  /* ============ CARDS ============ */
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+    border: 1px solid rgba(226, 232, 240, 0.8);
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease);
+  }
+  .stagger { animation: cardStagger 0.38s var(--ease) both; }
+
+  /* ============ DASHBOARD ============ */
+  .hero-collection {
+    background: linear-gradient(135deg, #0F766E 0%, #0D9488 55%, #0284C7 100%);
+    color: #fff;
+    border: none;
+    padding: 20px 18px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--shadow-brand);
+  }
+  .hero-collection::before {
+    content: "";
+    position: absolute;
+    width: 170px; height: 170px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.10);
+    top: -60px; right: -40px;
+    pointer-events: none;
+  }
+  .hero-collection::after {
+    content: "";
+    position: absolute;
+    width: 110px; height: 110px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    bottom: -45px; left: -20px;
+    pointer-events: none;
+  }
+  .hero-label {
+    font-size: 12px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.06em; opacity: 0.88;
+  }
+  .hero-amount {
+    font-size: 32px; font-weight: 800; margin: 6px 0 12px;
+    letter-spacing: -0.02em;
+  }
+  .occ-row {
+    display: flex; justify-content: space-between; font-size: 12px;
+    opacity: 0.92; margin-bottom: 6px; font-weight: 500;
+  }
+  .occ-track {
+    height: 8px; background: rgba(255, 255, 255, 0.24);
+    border-radius: 999px; overflow: hidden;
+  }
+  .occ-fill {
+    height: 100%; width: 0%;
+    background: #fff;
+    border-radius: 999px;
+    transition: width 0.8s var(--ease);
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .stat-box {
+    background: var(--surface);
+    padding: 15px 14px;
+    border-radius: var(--radius);
+    border: 1px solid rgba(226, 232, 240, 0.85);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition: transform 0.18s var(--spring), box-shadow 0.2s var(--ease);
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-box:active { transform: scale(0.96); }
+  .stat-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .stat-ico {
+    width: 34px; height: 34px; border-radius: 10px;
+    display: grid; place-items: center;
+  }
+  .stat-ico.teal { background: var(--brand-soft); color: var(--brand); }
+  .stat-ico.sky { background: #E0F2FE; color: #0284C7; }
+  .stat-ico.red { background: var(--danger-soft); color: var(--danger); }
+  .stat-ico.amber { background: var(--amber-soft); color: var(--amber); }
+  .stat-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    animation: pulseSoft 1.8s ease-in-out infinite;
+  }
+  .stat-dot.red { background: var(--danger); }
+  .stat-dot.amber { background: var(--amber); }
+  .stats .num {
+    font-size: 28px; font-weight: 800; color: var(--text);
+    line-height: 1.1; letter-spacing: -0.02em;
+  }
+  .stats .num.teal { color: var(--brand); }
+  .stats .num.sky { color: #0369A1; }
+  .stats .num.red { color: var(--danger); }
+  .stats .num.amber { color: var(--amber); }
+  .stat-title { font-size: 12px; font-weight: 600; color: var(--text-subtle); margin-top: 4px; }
+
+  /* ============ BUTTONS ============ */
+  .btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; padding: 14px 16px;
+    background: linear-gradient(135deg, var(--brand) 0%, #0D9488 100%);
+    color: #fff; border: 0; border-radius: var(--radius-sm);
+    font-size: 15px; font-weight: 700; margin-top: 12px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(15, 118, 110, 0.24);
+    transition: transform 0.16s var(--spring), box-shadow 0.2s var(--ease), filter 0.2s ease;
+  }
+  .btn:active { transform: scale(0.97); filter: brightness(0.95); }
+  .btn.green {
+    background: linear-gradient(135deg, #16A34A 0%, #22C55E 100%);
+    box-shadow: 0 4px 12px rgba(22, 163, 74, 0.24);
+  }
+  .btn.blue {
+    background: linear-gradient(135deg, #0284C7 0%, #2563EB 100%);
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.24);
+  }
+  .btn.gray {
+    background: #475569;
+    box-shadow: 0 4px 12px rgba(71, 85, 105, 0.18);
+  }
+  .btn.outline {
+    background: var(--surface);
+    color: var(--brand);
+    border: 1.5px solid var(--brand);
+    box-shadow: none;
+  }
+  .btn.sm { padding: 9px 12px; font-size: 13px; margin-top: 0; border-radius: 10px; }
+
+  /* ============ FORMS ============ */
+  .section-head {
+    display: flex; align-items: center; gap: 8px;
+    color: var(--brand-dark); font-size: 16px; font-weight: 800;
+    margin: 18px 2px 10px; letter-spacing: -0.01em;
+  }
+  .section-head:first-child { margin-top: 2px; }
+  label {
+    display: block; font-size: 12px; font-weight: 700;
+    margin: 12px 0 5px; color: var(--text-muted);
+    letter-spacing: 0.01em;
+  }
+  label:first-child { margin-top: 0; }
+  input, select, textarea {
+    width: 100%; padding: 12px 13px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 15px; color: var(--text);
+    background: var(--surface-2);
+    outline: none;
+    transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease), background 0.2s ease;
+    font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--brand);
+    background: var(--surface);
+    box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.12);
+  }
+  .row { display: flex; gap: 10px; align-items: flex-end; }
+  .row > div { flex: 1; }
+
+  /* ============ SEARCH BAR ============ */
+  .search-wrap { position: relative; margin-bottom: 12px; }
+  .search-wrap svg {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    color: var(--text-subtle); pointer-events: none;
+  }
+  .search-wrap input {
+    padding-left: 42px; padding-right: 36px;
+    border-radius: 999px; background: var(--surface);
+    box-shadow: var(--shadow-sm);
+  }
+  .search-clear {
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    border: 0; background: #E2E8F0; color: var(--text-muted);
+    width: 22px; height: 22px; border-radius: 50%;
+    font-size: 13px; font-weight: 700; display: grid; place-items: center;
+    cursor: pointer; opacity: 0; pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .search-clear.show { opacity: 1; pointer-events: auto; }
+
+  /* ============ CHIPS & SEGMENTED TABS ============ */
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+  .chips button {
+    border: 1.5px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text-muted);
+    padding: 8px 14px; font-size: 13px; font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s var(--spring);
+  }
+  .chips button:active { transform: scale(0.94); }
+  .chips button.on {
+    background: var(--brand);
+    color: #fff;
+    border-color: var(--brand);
+    box-shadow: 0 4px 12px rgba(15, 118, 110, 0.22);
+  }
+
+  .seg-tabs {
+    display: flex; background: #E2E8F0; padding: 4px;
+    border-radius: 14px; margin-bottom: 12px; gap: 4px;
+  }
+  .seg-tabs button {
+    flex: 1; border: 0; background: transparent;
+    color: var(--text-muted); font-size: 12.5px; font-weight: 700;
+    padding: 9px 6px; border-radius: 10px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px;
+    transition: all 0.24s var(--ease);
+  }
+  .seg-tabs button.on {
+    background: var(--surface);
+    color: var(--brand-dark);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  }
+  .seg-count {
+    background: rgba(15, 23, 42, 0.08);
+    padding: 1px 6px; border-radius: 999px; font-size: 11px;
+  }
+  .seg-tabs button.on .seg-count {
+    background: var(--brand-soft); color: var(--brand-dark);
+  }
+
+  /* ============ STUDENT CARDS ============ */
+  .stu-card { padding: 14px; }
+  .stu-head { display: flex; align-items: center; gap: 12px; }
+  .avatar {
+    width: 42px; height: 42px; border-radius: 13px;
+    background: linear-gradient(135deg, var(--brand-soft) 0%, #BAE6FD 100%);
+    color: var(--brand-deep);
+    font-weight: 800; font-size: 15px;
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .stu-meta { flex: 1; min-width: 0; }
+  .stu-name {
+    font-size: 15px; font-weight: 700; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .small { font-size: 12.5px; color: var(--text-subtle); line-height: 1.45; }
+  .stu-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .info-chip {
+    background: var(--surface-2); border: 1px solid var(--border);
+    color: var(--text-muted); font-size: 11.5px; font-weight: 600;
+    padding: 3px 9px; border-radius: 8px;
+  }
+  .tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 10px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; white-space: nowrap; flex-shrink: 0;
+  }
+  .tag.green { background: var(--green-soft); color: var(--green); }
+  .tag.amber { background: var(--amber-soft); color: #B45309; }
+  .tag.red { background: var(--danger-soft); color: #B91C1C; }
+
+  .actions { display: flex; gap: 8px; margin-top: 12px; }
+  .actions button {
+    flex: 1; padding: 9px 6px; border: 0; border-radius: 10px;
+    font-size: 12.5px; font-weight: 700; color: #fff;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;
+    transition: transform 0.16s var(--spring), filter 0.18s ease;
+  }
+  .actions button:active { transform: scale(0.95); filter: brightness(0.92); }
+  .act-wa { background: var(--wa); }
+  .act-renew { background: var(--brand); }
+  .act-del { background: #FEF2F2; color: var(--danger) !important; border: 1px solid #FECACA !important; flex: 0 0 auto !important; padding: 9px 12px !important; }
+  .act-rec { background: #2563EB; }
+
+  .empty-state {
+    text-align: center; padding: 34px 20px; color: var(--text-subtle);
+  }
+  .empty-state svg { opacity: 0.45; margin-bottom: 8px; }
+  .empty-state div { font-size: 14px; font-weight: 600; color: var(--text-muted); }
+
+  /* ============ BOTTOM NAVIGATION ============ */
+  .tabs {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid rgba(226, 232, 240, 0.9);
+    display: flex;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    z-index: 30;
+    box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.06);
+  }
+  .tabs button {
+    flex: 1; padding: 7px 4px; border: 0; background: transparent;
+    color: var(--text-subtle); font-size: 11px; font-weight: 700;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    border-radius: 12px; cursor: pointer;
+    transition: color 0.2s ease, transform 0.18s var(--spring);
+  }
+  .tabs button .nav-ico {
+    width: 44px; height: 28px; border-radius: 999px;
+    display: grid; place-items: center;
+    transition: background 0.26s var(--ease), transform 0.24s var(--spring);
+  }
+  .tabs button.active { color: var(--brand-dark); }
+  .tabs button.active .nav-ico {
+    background: var(--brand-soft);
+    color: var(--brand-dark);
+    transform: translateY(-1px);
+  }
+  .tabs button:active { transform: scale(0.92); }
+
+  /* ============ SETTINGS IMAGES ============ */
+  .img-box {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--surface-2); border: 1.5px dashed var(--border);
+    border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 8px;
+  }
+  .img-box img {
+    border-radius: 8px; background: #fff;
+    border: 1px solid var(--border); object-fit: contain;
+  }
+  .shift-item {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 10px; padding: 12px 14px; margin-bottom: 8px;
+  }
+  .rm-btn {
+    background: #FEF2F2; color: var(--danger);
+    border: 1px solid #FECACA; border-radius: 9px;
+    padding: 7px 11px; font-size: 12px; font-weight: 700;
+    cursor: pointer; transition: transform 0.16s var(--spring);
+  }
+  .rm-btn:active { transform: scale(0.94); }
+
+  /* ============ RECEIPT ============ */
+  .print-receipt {
+    border-top: 5px solid var(--brand);
+    padding: 20px 18px;
+  }
+  .rcp-table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13.5px; }
+  .rcp-table td { padding: 9px 6px; border-bottom: 1px solid #E2E8F0; }
+  .rcp-table tr:last-child td { border-bottom: 0; }
+  .rcp-table td:first-child { width: 42%; font-weight: 600; color: var(--text-subtle); }
+  .rcp-table td:last-child { color: var(--text); text-align: right; }
+
+  /* ============ TOAST ============ */
+  #toast {
+    position: fixed; left: 50%; bottom: calc(82px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(20px);
+    background: #0F172A; color: #fff;
+    padding: 11px 18px; border-radius: 999px;
+    font-size: 13.5px; font-weight: 600;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.28);
+    z-index: 100; opacity: 0; pointer-events: none;
+    max-width: 90vw; text-align: center;
+    transition: opacity 0.24s var(--ease), transform 0.3s var(--spring);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.ok { background: var(--brand-deep); }
+  #toast.err { background: #B91C1C; }
+
+  /* ============ CUSTOM CONFIRM MODAL ============ */
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 90;
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(4px);
+    display: grid; place-items: center; padding: 20px;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+  .modal-bg.open { opacity: 1; pointer-events: auto; }
+  .modal-card {
+    background: var(--surface); border-radius: 20px;
+    padding: 20px; width: 100%; max-width: 340px;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+    transform: scale(0.92) translateY(10px);
+    transition: transform 0.28s var(--spring);
+  }
+  .modal-bg.open .modal-card { transform: scale(1) translateY(0); }
+  .modal-title { font-size: 17px; font-weight: 800; color: var(--text); margin: 0 0 6px; }
+  .modal-desc { font-size: 14px; color: var(--text-muted); margin: 0 0 18px; line-height: 1.45; }
+  .modal-btns { display: flex; gap: 10px; }
+  .modal-btns button {
+    flex: 1; padding: 11px; border-radius: 11px; border: 0;
+    font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  .m-cancel { background: #F1F5F9; color: var(--text-muted); }
+  .m-ok { background: var(--danger); color: #fff; }
+  .m-ok.teal { background: var(--brand); }
+
+  /* ============ PRINT ============ */
+  @media print {
+    header, .tabs, .noprint, #toast, .modal-bg { display: none !important; }
+    body { background: #fff; }
+    main { margin: 0; padding: 0; max-width: none; }
+    .print-receipt { box-shadow: none; border: 1px solid #cbd5e1; border-top: 5px solid #0F766E; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand-wrap">
+    <div class="brand-icon" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+    </div>
+    <h1 id="libTitle">Library Manager</h1>
+  </div>
+  <span id="clock" class="date-pill"></span>
+</header>
+
+<main>
+  <!-- DASHBOARD -->
+  <section id="page-dash">
+    <div class="card hero-collection stagger">
+      <div class="hero-label">This Month's Collection</div>
+      <div class="hero-amount" id="st-month">₹0</div>
+      <div class="occ-row">
+        <span id="occ-label">Seat occupancy</span>
+        <span id="occ-pct">0%</span>
+      </div>
+      <div class="occ-track"><div class="occ-fill" id="occ-fill"></div></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat-box stagger" style="animation-delay:0.05s" onclick="openReport('enrolled')">
+        <div class="stat-top">
+          <div class="stat-ico teal">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+        </div>
+        <div class="num teal" id="st-active">0</div>
+        <div class="stat-title">Active students</div>
+      </div>
+
+      <div class="stat-box stagger" style="animation-delay:0.1s" onclick="go('page-students')">
+        <div class="stat-top">
+          <div class="stat-ico sky">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 12h6"/><path d="M12 9v6"/></svg>
+          </div>
+        </div>
+        <div class="num sky" id="st-vacant">0</div>
+        <div class="stat-title">Vacant seats</div>
+      </div>
+
+      <div class="stat-box stagger" style="animation-delay:0.15s" onclick="openReport('overdue')">
+        <div class="stat-top">
+          <div class="stat-ico red">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          </div>
+          <span class="stat-dot red hidden" id="dot-overdue"></span>
+        </div>
+        <div class="num red" id="st-overdue">0</div>
+        <div class="stat-title">Fee overdue</div>
+      </div>
+
+      <div class="stat-box stagger" style="animation-delay:0.2s" onclick="openReport('due_soon')">
+        <div class="stat-top">
+          <div class="stat-ico amber">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <span class="stat-dot amber hidden" id="dot-soon"></span>
+        </div>
+        <div class="num amber" id="st-soon">0</div>
+        <div class="stat-title">Due in 7 days</div>
+      </div>
+    </div>
+
+    <button class="btn stagger" style="animation-delay:0.24s" onclick="go('page-add')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Add New Student
+    </button>
+    <button class="btn blue stagger" style="animation-delay:0.29s" onclick="openReport('due_soon')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Due Soon — Remind on WhatsApp
+    </button>
+  </section>
+
+  <!-- STUDENTS -->
+  <section id="page-students" class="hidden">
+    <div class="search-wrap">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="search" placeholder="Search name, phone or seat..." oninput="onSearchInput('search','clr-search',renderStudents)">
+      <button class="search-clear" id="clr-search" aria-label="Clear search" onclick="clearSearch('search','clr-search',renderStudents)">×</button>
+    </div>
+    <button class="btn" style="margin-top:0;margin-bottom:14px" onclick="go('page-add')">+ Add New Student</button>
+    <div id="studentList"></div>
+  </section>
+
+  <!-- REPORTS -->
+  <section id="page-reports" class="hidden">
+    <div class="seg-tabs">
+      <button id="rtab-enrolled" onclick="setFilter('enrolled')">Enrolled <span class="seg-count" id="cnt-enrolled">0</span></button>
+      <button id="rtab-due_soon" onclick="setFilter('due_soon')">Due soon <span class="seg-count" id="cnt-due_soon">0</span></button>
+      <button id="rtab-overdue" onclick="setFilter('overdue')">Fee due <span class="seg-count" id="cnt-overdue">0</span></button>
+    </div>
+    <div class="search-wrap">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="rSearch" placeholder="Search student, phone or seat..." oninput="onSearchInput('rSearch','clr-rSearch',renderReports)">
+      <button class="search-clear" id="clr-rSearch" aria-label="Clear search" onclick="clearSearch('rSearch','clr-rSearch',renderReports)">×</button>
+    </div>
+    <div id="reportList"></div>
+  </section>
+
+  <!-- ADD STUDENT -->
+  <section id="page-add" class="hidden">
+    <div class="section-head">New Student Admission</div>
+    <div class="card">
+      <label for="f-name">Student Name *</label>
+      <input id="f-name" placeholder="e.g. Rahul Sharma" autocomplete="name">
+
+      <label for="f-phone">Phone Number *</label>
+      <input id="f-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number">
+
+      <label for="f-aadhar">Aadhar Number *</label>
+      <input id="f-aadhar" inputmode="numeric" maxlength="12" placeholder="12-digit Aadhar number">
+
+      <label for="f-date">Joining Date *</label>
+      <div class="row">
+        <div><input id="f-date" type="date"></div>
+        <div style="flex:0 0 92px"><button type="button" class="btn sm outline" style="height:46px" onclick="setToday()">Today</button></div>
+      </div>
+
+      <label for="f-seat">Seat No *</label>
+      <input id="f-seat" inputmode="numeric" placeholder="1 - 50">
+
+      <label>Shift *</label>
+      <div class="chips" id="shiftChips"></div>
+
+      <div class="row" style="margin-top:4px">
+        <div>
+          <label for="f-fee">Fees Paid (₹) *</label>
+          <input id="f-fee" type="number" inputmode="numeric" min="1" placeholder="e.g. 500">
+        </div>
+        <div>
+          <label for="f-tenure">Tenure (months)</label>
+          <select id="f-tenure">
+            <option value="1">1 Month</option>
+            <option value="2">2 Months</option>
+            <option value="3">3 Months</option>
+            <option value="4">4 Months</option>
+            <option value="5">5 Months</option>
+            <option value="6">6 Months</option>
+            <option value="8">8 Months</option>
+            <option value="12">12 Months</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="button" class="btn" onclick="saveStudent()">Save & Generate Receipt</button>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="page-settings" class="hidden">
+    <div class="section-head">Library Details</div>
+    <div class="card">
+      <label for="s-lib">Library Name</label><input id="s-lib" placeholder="My Study Library">
+      <label for="s-addr">Library Address</label><textarea id="s-addr" rows="2" placeholder="Street, Area, City, PIN"></textarea>
+      <label for="s-owner">Owner Name</label><input id="s-owner" placeholder="Owner full name">
+      <div class="row">
+        <div><label for="s-op">Owner Phone</label><input id="s-op" type="tel" inputmode="numeric" maxlength="10" placeholder="10 digit"></div>
+        <div><label for="s-seats">Total Seats</label><input id="s-seats" type="number" inputmode="numeric" min="1" placeholder="50"></div>
+      </div>
+      <button type="button" class="btn" onclick="saveSettings()">Save Library Details</button>
+    </div>
+
+    <div class="section-head">Shifts</div>
+    <div class="small" style="margin:-4px 2px 10px">Changes save automatically. Default fee pre-fills the admission form.</div>
+    <div id="shiftRows"></div>
+    <div class="card">
+      <label for="ns-name">New Shift Name</label><input id="ns-name" placeholder="e.g. Morning">
+      <div class="row">
+        <div><label for="ns-start">Start</label><input id="ns-start" placeholder="7:00 AM"></div>
+        <div><label for="ns-end">End</label><input id="ns-end" placeholder="12:00 PM"></div>
+      </div>
+      <label for="ns-fee">Default Fee (₹, optional)</label><input id="ns-fee" type="number" inputmode="numeric" min="0" placeholder="500">
+      <button type="button" class="btn blue" onclick="addShift()">+ Add Shift</button>
+    </div>
+
+    <div class="section-head">Logo & Payment QR Code</div>
+    <div class="card">
+      <label>Library Logo (shown on receipt)</label>
+      <div class="img-box" id="logoPreview"><span class="small">No logo uploaded</span></div>
+      <input id="s-logo" type="file" accept="image/*" onchange="loadImg(this,'logo')">
+
+      <label>Payment QR Code (shown on receipt)</label>
+      <div class="img-box" id="qrPreview"><span class="small">No QR uploaded</span></div>
+      <input id="s-qr" type="file" accept="image/*" onchange="loadImg(this,'qr')">
+    </div>
+
+    <div class="section-head">Backup & Restore</div>
+    <div class="card">
+      <div class="small" style="margin-bottom:8px">Export JSON saves all students, settings, logo, and QR code. Store it safely on Google Drive or WhatsApp.</div>
+      <button type="button" class="btn blue" style="margin-top:0" onclick="exportJSON()">Export / Download Backup</button>
+      <label for="restore">Restore from Backup File (replaces current data)</label>
+      <input id="restore" type="file" accept=".json,application/json" onchange="restoreJSON(this)">
+    </div>
+  </section>
+
+  <!-- RECEIPT -->
+  <section id="page-receipt" class="hidden">
+    <div id="receiptPrint" class="print-receipt card"></div>
+    <div class="actions noprint" style="margin-top:14px">
+      <button type="button" class="btn blue" style="margin-top:0" onclick="printReceipt()">Print / Save PDF</button>
+      <button type="button" class="btn green" style="margin-top:0" onclick="shareReceipt()">Share WhatsApp</button>
+    </div>
+    <button type="button" class="btn gray noprint" onclick="go('page-students')">Done</button>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="Main navigation">
+  <button id="tab-dash" onclick="go('page-dash')">
+    <span class="nav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
+    <span>Home</span>
+  </button>
+  <button id="tab-students" onclick="go('page-students')">
+    <span class="nav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+    <span>Students</span>
+  </button>
+  <button id="tab-reports" onclick="setFilter('enrolled');go('page-reports')">
+    <span class="nav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+    <span>Reports</span>
+  </button>
+  <button id="tab-settings" onclick="go('page-settings')">
+    <span class="nav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+    <span>Settings</span>
+  </button>
+</nav>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div class="modal-bg" id="confirmModal" onclick="if(event.target===this) closeModal(false)">
+  <div class="modal-card">
+    <h3 class="modal-title" id="modalTitle">Confirm</h3>
+    <p class="modal-desc" id="modalDesc"></p>
+    <div class="modal-btns">
+      <button type="button" class="m-cancel" onclick="closeModal(false)">Cancel</button>
+      <button type="button" class="m-ok" id="modalOkBtn" onclick="closeModal(true)">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============ STORAGE ============
+const KEY = 'library.v2';
+const DEFAULT_SETTINGS = {
+  library_name: 'My Study Library',
+  address: '',
+  owner_name: '',
+  owner_phone: '',
+  total_seats: '50',
+  shifts: [
+    { id: '1', name: 'Morning', start: '7:00 AM', end: '12:00 PM', fee: '500' },
+    { id: '2', name: 'Afternoon', start: '12:00 PM', end: '5:00 PM', fee: '500' },
+    { id: '3', name: 'Evening', start: '5:00 PM', end: '10:00 PM', fee: '500' },
+    { id: '4', name: 'Full Day', start: '7:00 AM', end: '10:00 PM', fee: '1000' }
+  ],
+  logo: '',
+  qr: ''
+};
+
+let S = { settings: structuredClone ? structuredClone(DEFAULT_SETTINGS) : JSON.parse(JSON.stringify(DEFAULT_SETTINGS)), students: [] };
+try {
+  const raw = JSON.parse(localStorage.getItem(KEY) || '{}');
+  if (raw && typeof raw === 'object') {
+    S.settings = Object.assign({}, DEFAULT_SETTINGS, raw.settings || {});
+    S.students = Array.isArray(raw.students) ? raw.students : [];
+  }
+} catch (e) {
+  console.warn('Storage parse failed, starting fresh', e);
+}
+
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(S));
+    return true;
+  } catch (e) {
+    toast('Storage full! Try removing large Logo/QR images.', 'err');
+    return false;
+  }
+}
+
+// ============ TOAST & MODAL ============
+let toastTimer = null;
+function toast(msg, type = '') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ''; }, 2800);
+}
+
+let modalResolve = null;
+function askConfirm(title, desc, okText = 'Delete', okClass = '') {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalDesc').textContent = desc;
+  const okBtn = document.getElementById('modalOkBtn');
+  okBtn.textContent = okText;
+  okBtn.className = 'm-ok ' + okClass;
+  document.getElementById('confirmModal').classList.add('open');
+  return new Promise(res => { modalResolve = res; });
+}
+function closeModal(result) {
+  document.getElementById('confirmModal').classList.remove('open');
+  if (modalResolve) { modalResolve(result); modalResolve = null; }
+}
+
+// ============ DATE & FORMAT HELPERS (LOCAL TIMEZONE SAFE) ============
+function localDateStr(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+function today() { return localDateStr(new Date()); }
+function parseLocal(d) {
+  const [y, m, day] = String(d).split('-').map(Number);
+  return new Date(y, (m || 1) - 1, day || 1);
+}
+function addMonths(d, m) {
+  const x = parseLocal(d);
+  const origDay = x.getDate();
+  x.setDate(1);
+  x.setMonth(x.getMonth() + parseInt(m, 10));
+  const lastDay = new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate();
+  x.setDate(Math.min(origDay, lastDay));
+  return localDateStr(x);
+}
+function fmt(d) {
+  if (!d) return '';
+  return parseLocal(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+function fmtINR(n) {
+  const num = Number(n) || 0;
+  return '₹' + num.toLocaleString('en-IN');
+}
+function daysTo(d) {
+  const t = parseLocal(today());
+  const due = parseLocal(d);
+  return Math.round((due - t) / 86400000);
+}
+function status(s) {
+  const dd = daysTo(s.due_date);
+  if (dd < 0) return { label: 'Fee Overdue', cls: 'red' };
+  if (dd === 0) return { label: 'Due Today', cls: 'amber' };
+  if (dd <= 7) return { label: `Due in ${dd}d`, cls: 'amber' };
+  return { label: 'Active', cls: 'green' };
+}
+function normPhone(p) {
+  let d = String(p).replace(/\D/g, '');
+  if (d.length === 10) d = '91' + d;
+  else if (d.length === 11 && d.startsWith('0')) d = '91' + d.slice(1);
+  return d;
+}
+function maskA(a) {
+  const d = String(a).replace(/\D/g, '');
+  return d.length <= 4 ? d : 'XXXX XXXX ' + d.slice(-4);
+}
+function initials(name) {
+  return String(name || '?').trim().split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase() || '?';
+}
+function shifts() {
+  if (!Array.isArray(S.settings.shifts)) S.settings.shifts = [];
+  return S.settings.shifts;
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// ============ NAVIGATION ============
+let pendingReceiptId = null;
+
+function go(page) {
+  document.querySelectorAll('main section').forEach(s => s.classList.add('hidden'));
+  const target = document.getElementById(page);
+  target.classList.remove('hidden');
+  // Retrigger smooth page animation
+  target.style.animation = 'none';
+  void target.offsetWidth;
+  target.style.animation = '';
+
+  const navMap = {
+    'page-dash': 'tab-dash',
+    'page-students': 'tab-students',
+    'page-add': 'tab-students',
+    'page-receipt': 'tab-students',
+    'page-reports': 'tab-reports',
+    'page-settings': 'tab-settings'
+  };
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.id === navMap[page]));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  if (page === 'page-dash') renderDash();
+  else if (page === 'page-students') renderStudents();
+  else if (page === 'page-reports') renderReports();
+  else if (page === 'page-settings') renderSettings();
+  else if (page === 'page-add') renderAdd();
+}
+
+// Smooth number count-up animation
+function animateNum(el, to, prefix = '', suffix = '') {
+  const start = parseInt(el.dataset.val || '0', 10);
+  el.dataset.val = String(to);
+  if (isNaN(to)) { el.textContent = '—'; return; }
+  const dur = 420;
+  const t0 = performance.now();
+  function step(now) {
+    const p = Math.min((now - t0) / dur, 1);
+    const eased = 1 - Math.pow(1 - p, 3);
+    const cur = Math.round(start + (to - start) * eased);
+    el.textContent = prefix ? prefix + cur.toLocaleString('en-IN') + suffix : cur + suffix;
+    if (p < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+// ============ SEARCH HELPERS ============
+function onSearchInput(inputId, clearId, cb) {
+  const val = document.getElementById(inputId).value;
+  document.getElementById(clearId).classList.toggle('show', val.length > 0);
+  cb();
+}
+function clearSearch(inputId, clearId, cb) {
+  document.getElementById(inputId).value = '';
+  document.getElementById(clearId).classList.remove('show');
+  cb();
+}
+
+// ============ DASHBOARD ============
+function renderDash() {
+  const active = S.students.filter(s => daysTo(s.due_date) >= 0);
+  const overdue = S.students.filter(s => daysTo(s.due_date) < 0);
+  const soon = active.filter(s => daysTo(s.due_date) <= 7);
+  const totalSeats = parseInt(S.settings.total_seats, 10) || 0;
+  const occupied = new Set(active.map(s => String(s.seat_no))).size;
+  const now = new Date();
+  const monthTotal = S.students
+    .filter(s => {
+      const d = parseLocal(s.joining_date);
+      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+    })
+    .reduce((a, s) => a + (parseFloat(s.fee_paid) || 0), 0);
+
+  const vacant = totalSeats ? Math.max(totalSeats - occupied, 0) : NaN;
+  const pct = totalSeats ? Math.min(Math.round((occupied / totalSeats) * 100), 100) : 0;
+
+  animateNum(document.getElementById('st-active'), active.length);
+  animateNum(document.getElementById('st-vacant'), vacant);
+  animateNum(document.getElementById('st-overdue'), overdue.length);
+  animateNum(document.getElementById('st-soon'), soon.length);
+  animateNum(document.getElementById('st-month'), Math.round(monthTotal), '₹');
+
+  document.getElementById('dot-overdue').classList.toggle('hidden', overdue.length === 0);
+  document.getElementById('dot-soon').classList.toggle('hidden', soon.length === 0);
+
+  document.getElementById('occ-label').textContent = totalSeats ? `${occupied} / ${totalSeats} seats filled` : 'Seat occupancy';
+  document.getElementById('occ-pct').textContent = `${pct}%`;
+  requestAnimationFrame(() => {
+    document.getElementById('occ-fill').style.width = `${pct}%`;
+  });
+
+  document.getElementById('libTitle').textContent = S.settings.library_name || 'Library Manager';
+  document.getElementById('clock').textContent = now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+// ============ STUDENTS ============
+function currentActiveBySeat() {
+  return S.students.filter(s => daysTo(s.due_date) >= 0);
+}
+function emptyHTML(msg) {
+  return `<div class="card empty-state">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="17" y1="8" x2="23" y2="14"/><line x1="23" y1="8" x2="17" y2="14"/></svg>
+    <div>${esc(msg)}</div>
+  </div>`;
+}
+function renderStudents() {
+  const q = (document.getElementById('search').value || '').trim().toLowerCase();
+  const list = S.students.filter(s =>
+    (s.name || '').toLowerCase().includes(q) ||
+    (s.phone || '').includes(q) ||
+    String(s.seat_no || '').includes(q)
+  );
+  list.sort((a, b) => a.due_date.localeCompare(b.due_date));
+
+  document.getElementById('studentList').innerHTML = list.map((s, i) => {
+    const st = status(s);
+    const delay = Math.min(i * 0.04, 0.32);
+    return `<div class="card stu-card stagger" style="animation-delay:${delay}s">
+      <div class="stu-head">
+        <div class="avatar">${esc(initials(s.name))}</div>
+        <div class="stu-meta">
+          <div class="stu-name">${esc(s.name)}</div>
+          <div class="small">${esc(s.phone)} · Valid till ${fmt(s.due_date)}</div>
+        </div>
+        <span class="tag ${st.cls}">${st.label}</span>
+      </div>
+      <div class="stu-pills">
+        <span class="info-chip">Seat ${esc(s.seat_no)}</span>
+        <span class="info-chip">${esc(s.shift)}</span>
+        <span class="info-chip">${fmtINR(s.fee_paid)}</span>
+      </div>
+      <div class="actions">
+        <button type="button" class="act-wa" onclick="waMsg(${s.id})">WhatsApp</button>
+        <button type="button" class="act-renew" onclick="renew(${s.id})">Renew +1 Mo</button>
+        <button type="button" class="act-del" onclick="dels(${s.id})" aria-label="Delete ${esc(s.name)}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+        </button>
+      </div>
+    </div>`;
+  }).join('') || emptyHTML(q ? 'No matching students found.' : 'No students added yet.');
+}
+
+// ============ REPORTS ============
+let reportFilter = 'enrolled';
+function setFilter(f) {
+  reportFilter = f;
+  ['enrolled', 'due_soon', 'overdue'].forEach(k => {
+    document.getElementById('rtab-' + k).classList.toggle('on', k === f);
+  });
+  renderReports();
+}
+function renderReports() {
+  const enrolledCnt = S.students.filter(s => daysTo(s.due_date) >= 0).length;
+  const soonCnt = S.students.filter(s => { const d = daysTo(s.due_date); return d >= 0 && d <= 7; }).length;
+  const overCnt = S.students.filter(s => daysTo(s.due_date) < 0).length;
+  document.getElementById('cnt-enrolled').textContent = enrolledCnt;
+  document.getElementById('cnt-due_soon').textContent = soonCnt;
+  document.getElementById('cnt-overdue').textContent = overCnt;
+
+  const q = (document.getElementById('rSearch').value || '').trim().toLowerCase();
+  const sorted = [...S.students].sort((a, b) => a.due_date.localeCompare(b.due_date));
+  const filtered = sorted.filter(s => {
+    const d = daysTo(s.due_date);
+    if (reportFilter === 'enrolled' && d < 0) return false;
+    if (reportFilter === 'due_soon' && !(d >= 0 && d <= 7)) return false;
+    if (reportFilter === 'overdue' && d >= 0) return false;
+    return (s.name || '').toLowerCase().includes(q) || (s.phone || '').includes(q) || String(s.seat_no || '').includes(q);
+  });
+
+  document.getElementById('reportList').innerHTML = filtered.map((s, i) => {
+    const st = status(s);
+    const delay = Math.min(i * 0.04, 0.32);
+    return `<div class="card stu-card stagger" style="animation-delay:${delay}s">
+      <div class="stu-head">
+        <div class="avatar">${esc(initials(s.name))}</div>
+        <div class="stu-meta">
+          <div class="stu-name">${esc(s.name)}</div>
+          <div class="small">Joined ${fmt(s.joining_date)} · Due ${fmt(s.due_date)}</div>
+        </div>
+        <span class="tag ${st.cls}">${st.label}</span>
+      </div>
+      <div class="stu-pills">
+        <span class="info-chip">Seat ${esc(s.seat_no)}</span>
+        <span class="info-chip">${esc(s.shift)}</span>
+        <span class="info-chip">${fmtINR(s.fee_paid)}</span>
+      </div>
+      <div class="actions">
+        <button type="button" class="act-wa" onclick="waMsg(${s.id})">Remind on WhatsApp</button>
+        <button type="button" class="act-rec" onclick="showReceipt(${s.id})">Show Receipt</button>
+      </div>
+    </div>`;
+  }).join('') || emptyHTML('No students in this category.');
+}
+function openReport(f) { setFilter(f); go('page-reports'); }
+
+// ============ ADD STUDENT ============
+function renderAdd() {
+  const list = shifts();
+  const wrap = document.getElementById('shiftChips');
+  wrap.innerHTML = list.map(s => `<button type="button" data-name="${esc(s.name)}">${esc(s.name)}</button>`).join('');
+  wrap.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => selectShift(btn.dataset.name));
+  });
+  if (list.length) selectShift(list[0].name);
+  if (!document.getElementById('f-date').value) document.getElementById('f-date').value = today();
+  document.getElementById('f-seat').placeholder = '1 – ' + (parseInt(S.settings.total_seats, 10) || 50);
+}
+function selectShift(name) {
+  document.querySelectorAll('#shiftChips button').forEach(b => b.classList.toggle('on', b.dataset.name === name));
+  const s = shifts().find(x => x.name === name);
+  const feeEl = document.getElementById('f-fee');
+  if (s && s.fee && !feeEl.dataset.touched) feeEl.value = s.fee;
+}
+document.addEventListener('input', e => {
+  if (e.target && e.target.id === 'f-fee') e.target.dataset.touched = e.target.value ? '1' : '';
+});
+function setToday() { document.getElementById('f-date').value = today(); }
+function resetAddForm() {
+  ['f-name', 'f-phone', 'f-aadhar', 'f-seat', 'f-fee'].forEach(id => {
+    const el = document.getElementById(id);
+    el.value = '';
+    delete el.dataset.touched;
+  });
+  document.getElementById('f-date').value = today();
+  document.getElementById('f-tenure').value = '1';
+}
+
+function saveStudent() {
+  const name = document.getElementById('f-name').value.trim();
+  const phone = document.getElementById('f-phone').value.replace(/\D/g, '');
+  const aadhar = document.getElementById('f-aadhar').value.replace(/\D/g, '');
+  const joined = document.getElementById('f-date').value.trim();
+  const seatRaw = document.getElementById('f-seat').value.trim();
+  const shiftBtn = document.querySelector('#shiftChips button.on');
+  const shift = shiftBtn ? shiftBtn.dataset.name : '';
+  const fee = parseFloat(document.getElementById('f-fee').value);
+  const tenure = parseInt(document.getElementById('f-tenure').value, 10);
+
+  if (!name || !phone || !aadhar || !joined || !seatRaw || !shift) {
+    toast('Please fill all required fields and pick a shift.', 'err'); return;
+  }
+  if (phone.length !== 10) {
+    toast('Enter a valid 10-digit phone number.', 'err'); return;
+  }
+  if (aadhar.length !== 12) {
+    toast('Aadhar number must be exactly 12 digits.', 'err'); return;
+  }
+  if (!/^\d+$/.test(seatRaw) || parseInt(seatRaw, 10) < 1) {
+    toast('Seat number must be a positive number.', 'err'); return;
+  }
+  const seat = String(parseInt(seatRaw, 10));
+  const seats = parseInt(S.settings.total_seats, 10) || 0;
+  if (seats && parseInt(seat, 10) > seats) {
+    toast(`Seat number must be between 1 and ${seats}.`, 'err'); return;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(joined)) {
+    toast('Please select a valid joining date.', 'err'); return;
+  }
+  if (isNaN(fee) || fee <= 0) {
+    toast('Enter a valid positive fee amount.', 'err'); return;
+  }
+  if (isNaN(tenure) || tenure < 1 || tenure > 60) {
+    toast('Enter a valid tenure.', 'err'); return;
+  }
+
+  const active = currentActiveBySeat();
+  if (active.some(s => String(parseInt(s.seat_no, 10)) === seat && s.shift === shift)) {
+    toast(`Seat ${seat} in ${shift} shift is already occupied.`, 'err'); return;
+  }
+
+  const nowId = Date.now();
+  const due = addMonths(joined, tenure);
+  const stu = {
+    id: nowId,
+    name,
+    phone,
+    aadhar,
+    joining_date: joined,
+    seat_no: seat,
+    shift,
+    fee_paid: fee,
+    tenure_months: tenure,
+    due_date: due,
+    receipt_no: 'RCP-' + String(nowId).slice(-6)
+  };
+  S.students.push(stu);
+  if (!save()) { S.students.pop(); return; }
+  resetAddForm();
+  showReceipt(stu.id);
+  toast(`Saved ${name}!`, 'ok');
+}
+
+// ============ RECEIPT ============
+function showReceipt(id) {
+  pendingReceiptId = id;
+  const s = S.students.find(x => x.id === id);
+  if (!s) return;
+  const shiftObj = shifts().find(x => x.name === s.shift);
+  const shiftTime = shiftObj && (shiftObj.start || shiftObj.end) ? ` (${shiftObj.start || ''} – ${shiftObj.end || ''})` : '';
+  const rec = document.getElementById('receiptPrint');
+  rec.innerHTML = `
+    <div style="text-align:center;border-bottom:2px solid #E2E8F0;padding-bottom:14px">
+      ${S.settings.logo ? `<div style="margin-bottom:8px"><img src="${S.settings.logo}" alt="Logo" style="width:76px;height:76px;object-fit:contain;border-radius:12px"></div>` : ''}
+      <h2 style="margin:4px 0;color:#0F766E;font-size:20px">${esc(S.settings.library_name || 'Library Manager')}</h2>
+      ${S.settings.address ? `<div class="small">${esc(S.settings.address)}</div>` : ''}
+      ${S.settings.owner_name ? `<div class="small">Owner: ${esc(S.settings.owner_name)}${S.settings.owner_phone ? ' · +91 ' + esc(S.settings.owner_phone) : ''}</div>` : ''}
+      ${!S.settings.owner_name && S.settings.owner_phone ? `<div class="small">Contact: +91 ${esc(S.settings.owner_phone)}</div>` : ''}
+      <div style="display:inline-block;margin-top:8px;padding:4px 12px;border-radius:999px;background:#F0FDFA;color:#0F766E;font-size:12px;font-weight:700">FEE RECEIPT</div>
+    </div>
+    <table class="rcp-table">
+      <tr><td>Receipt No</td><td><b>${esc(s.receipt_no)}</b></td></tr>
+      <tr><td>Student Name</td><td>${esc(s.name)}</td></tr>
+      <tr><td>Phone</td><td>${esc(s.phone)}</td></tr>
+      <tr><td>Aadhar</td><td>${maskA(s.aadhar)}</td></tr>
+      <tr><td>Seat No</td><td>Seat ${esc(s.seat_no)}</td></tr>
+      <tr><td>Shift</td><td>${esc(s.shift)}${esc(shiftTime)}</td></tr>
+      <tr><td>Joining Date</td><td>${fmt(s.joining_date)}</td></tr>
+      <tr><td>Tenure</td><td>${s.tenure_months} Month(s)</td></tr>
+      <tr><td>Valid Till</td><td><b>${fmt(s.due_date)}</b></td></tr>
+      <tr><td>Fee Paid</td><td><b style="color:#0F766E;font-size:16px">${fmtINR(s.fee_paid)}</b></td></tr>
+    </table>
+    <div style="text-align:center;margin-top:20px;padding-top:16px;border-top:2px dashed #E2E8F0">
+      ${S.settings.qr
+        ? `<div class="small" style="font-weight:700;color:#0F172A;margin-bottom:8px">Scan QR Code to Pay</div><img src="${S.settings.qr}" alt="Payment QR" style="width:190px;height:190px;object-fit:contain;border-radius:10px;border:1px solid #E2E8F0;padding:6px">`
+        : '<div class="small" style="color:#B91C1C">Payment QR not uploaded yet. Add it in Settings.</div>'}
+    </div>
+    <div style="text-align:center;margin-top:16px;font-size:11.5px;color:#64748B">
+      Thank you for joining <b>${esc(S.settings.library_name || 'our library')}</b><br>Keep this receipt safely for future reference.
+    </div>`;
+  go('page-receipt');
+}
+function printReceipt() { window.print(); }
+async function shareReceipt() {
+  const s = S.students.find(x => x.id === pendingReceiptId);
+  if (!s) return;
+  const lib = S.settings.library_name || 'Library';
+  const text = `Hello ${s.name},\n\nHere is your fee receipt from ${lib}.\nReceipt No: ${s.receipt_no}\nSeat: ${s.seat_no} (${s.shift})\nFee Paid: ${fmtINR(s.fee_paid)}\nValid Till: ${fmt(s.due_date)}\n\nThank you!`;
+  if (navigator.share) {
+    try { await navigator.share({ title: `Receipt - ${s.name}`, text }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  window.open('https://wa.me/' + normPhone(s.phone) + '?text=' + encodeURIComponent(text), '_blank');
+}
+
+// ============ MESSAGES & ACTIONS ============
+function waMsg(id) {
+  const s = S.students.find(x => x.id === id);
+  if (!s) return;
+  const lib = S.settings.library_name || 'Library';
+  const text = `Hello *${s.name}*,\n\nThis is a fee reminder from *${lib}*.\n\nSeat No: *${s.seat_no}*\nShift: *${s.shift}*\nFee Amount: *${fmtINR(s.fee_paid)}*\nDue Date: *${fmt(s.due_date)}*\n\nPlease scan the QR Code from your receipt to pay.${S.settings.owner_phone ? '\nContact: +91 ' + S.settings.owner_phone : ''}\n\nThank you!`;
+  window.open('https://wa.me/' + normPhone(s.phone) + '?text=' + encodeURIComponent(text), '_blank');
+}
+
+async function renew(id) {
+  const s = S.students.find(x => x.id === id);
+  if (!s) return;
+  const base = daysTo(s.due_date) > 0 ? s.due_date : today();
+  const nextDate = addMonths(base, 1);
+  const ok = await askConfirm('Renew Membership?', `Extend ${s.name}'s seat (${s.seat_no}) by 1 month until ${fmt(nextDate)}?`, 'Renew', 'teal');
+  if (!ok) return;
+  s.due_date = nextDate;
+  save();
+  renderStudents();
+  toast(`Renewed until ${fmt(nextDate)}`, 'ok');
+}
+
+async function dels(id) {
+  const s = S.students.find(x => x.id === id);
+  if (!s) return;
+  const ok = await askConfirm('Delete Student?', `Remove ${s.name} (Seat ${s.seat_no}) permanently? This cannot be undone.`, 'Delete');
+  if (!ok) return;
+  S.students = S.students.filter(x => x.id !== id);
+  save();
+  renderStudents();
+  toast(`Deleted ${s.name}`);
+}
+
+// ============ SETTINGS ============
+function renderSettings() {
+  document.getElementById('s-lib').value = S.settings.library_name || '';
+  document.getElementById('s-addr').value = S.settings.address || '';
+  document.getElementById('s-owner').value = S.settings.owner_name || '';
+  document.getElementById('s-op').value = S.settings.owner_phone || '';
+  document.getElementById('s-seats').value = S.settings.total_seats || '50';
+  renderShifts();
+  document.getElementById('logoPreview').innerHTML = S.settings.logo
+    ? `<img src="${S.settings.logo}" alt="Logo" style="width:58px;height:58px"><div style="flex:1"><div class="small" style="font-weight:700;color:#0F172A">Logo uploaded</div><button type="button" class="rm-btn" style="margin-top:4px" onclick="clearImg('logo')">Remove</button></div>`
+    : '<span class="small">No logo uploaded yet</span>';
+  document.getElementById('qrPreview').innerHTML = S.settings.qr
+    ? `<img src="${S.settings.qr}" alt="QR" style="width:76px;height:76px"><div style="flex:1"><div class="small" style="font-weight:700;color:#0F172A">QR Code uploaded</div><button type="button" class="rm-btn" style="margin-top:4px" onclick="clearImg('qr')">Remove</button></div>`
+    : '<span class="small">No QR code uploaded yet</span>';
+}
+function clearImg(which) {
+  S.settings[which] = '';
+  save();
+  renderSettings();
+  toast(`${which === 'logo' ? 'Logo' : 'QR Code'} removed`);
+}
+function renderShifts() {
+  document.getElementById('shiftRows').innerHTML = shifts().map(s => `
+    <div class="card shift-item">
+      <div>
+        <div style="font-weight:700;font-size:14.5px">${esc(s.name)}</div>
+        <div class="small">${esc(s.start || '—')} – ${esc(s.end || '—')}${s.fee ? ' · ' + fmtINR(s.fee) : ''}</div>
+      </div>
+      <button type="button" class="rm-btn" onclick="removeShift('${esc(s.id)}')">Remove</button>
+    </div>`).join('') || '<div class="card small">No shifts added yet.</div>';
+}
+function addShift() {
+  const name = document.getElementById('ns-name').value.trim();
+  if (!name) { toast('Enter a shift name.', 'err'); return; }
+  shifts().push({
+    id: Date.now().toString(),
+    name,
+    start: document.getElementById('ns-start').value.trim(),
+    end: document.getElementById('ns-end').value.trim(),
+    fee: document.getElementById('ns-fee').value.trim()
+  });
+  document.getElementById('ns-name').value = '';
+  document.getElementById('ns-start').value = '';
+  document.getElementById('ns-end').value = '';
+  document.getElementById('ns-fee').value = '';
+  save();
+  renderShifts();
+  toast(`Added "${name}" shift`, 'ok');
+}
+function removeShift(id) {
+  S.settings.shifts = shifts().filter(s => s.id !== id);
+  save();
+  renderShifts();
+  toast('Shift removed');
+}
+function loadImg(input, which) {
+  const f = input.files[0];
+  if (!f) return;
+  if (f.size > 900 * 1024) {
+    toast('Image too large (max ~900 KB).', 'err');
+    input.value = '';
+    return;
+  }
+  const r = new FileReader();
+  r.onload = e => {
+    const prev = S.settings[which];
+    S.settings[which] = e.target.result;
+    if (!save()) { S.settings[which] = prev; return; }
+    renderSettings();
+    toast(`${which === 'logo' ? 'Logo' : 'QR Code'} saved`, 'ok');
+  };
+  r.readAsDataURL(f);
+}
+function saveSettings() {
+  S.settings.library_name = document.getElementById('s-lib').value.trim() || 'My Study Library';
+  S.settings.address = document.getElementById('s-addr').value.trim();
+  S.settings.owner_name = document.getElementById('s-owner').value.trim();
+  S.settings.owner_phone = document.getElementById('s-op').value.replace(/\D/g, '').slice(0, 10);
+  S.settings.total_seats = String(Math.max(parseInt(document.getElementById('s-seats').value, 10) || 50, 1));
+  if (save()) {
+    toast('Library details saved!', 'ok');
+    renderDash();
+  }
+}
+
+// ============ BACKUP ============
+function exportJSON() {
+  const data = JSON.stringify(S, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `library-backup-${today()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('Backup downloaded!', 'ok');
+}
+function restoreJSON(input) {
+  const f = input.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = async e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!data.settings || !Array.isArray(data.students)) throw new Error('Invalid shape');
+      const ok = await askConfirm('Restore Backup?', `Replace current data with ${data.students.length} student(s) from this backup?`, 'Restore', 'teal');
+      if (!ok) { input.value = ''; return; }
+      S = data;
+      if (save()) {
+        toast('Backup restored!', 'ok');
+        setTimeout(() => location.reload(), 500);
+      }
+    } catch {
+      toast('Invalid backup file.', 'err');
+      input.value = '';
+    }
+  };
+  r.readAsText(f);
+}
+
+// ============ SERVICE WORKER ============
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+// ============ INIT ============
+go('page-dash');
+</script>
+</body>
+</html>
